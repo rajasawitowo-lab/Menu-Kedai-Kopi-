@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Menu & Self Order Kafe</title>
+    <!-- Tailwind CSS untuk Desain Estetik Fast Loading -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-950 text-slate-50 min-h-screen pb-24 font-sans selection:bg-amber-500 selection:text-slate-950">
+
+    <!-- HEADER KAFE -->
+    <header class="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-md border-b border-slate-800 px-4 py-4 mb-6">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-amber-500 flex items-center gap-2">
+                    <i class="fa-solid fa-mug-hot"></i> Kedai Kopi Target
+                </h1>
+                <p class="text-xs text-slate-400 mt-0.5">Scan, Pilih, & Bayar Langsung dari Meja</p>
+            </div>
+            <!-- Indikator Meja Otomatis -->
+            <div id="display-meja" class="bg-amber-500/10 text-amber-500 border border-amber-500/30 px-3 py-1.5 rounded-full text-xs font-bold">
+                Meja --
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="max-w-md mx-auto px-4">
+        <!-- Status Loading / Kosong -->
+        <div id="loading-state" class="text-center py-12">
+            <div class="animate-spin text-amber-500 text-3xl mb-3"><i class="fa-solid fa-circle-notch"></i></div>
+            <p class="text-sm text-slate-400">Memuat menu segar dari dapur...</p>
+        </div>
+
+        <!-- DAFTAR MENU GRID (Akan diisi otomatis oleh JavaScript) -->
+        <div id="menu-container" class="grid grid-cols-1 gap-4 hidden"></div>
+    </main>
+
+    <!-- FLOATING TOMBOL KERANJANG (Muncul di bawah kalau ada item) -->
+    <div id="floating-cart" class="fixed bottom-6 left-0 right-0 px-4 z-40 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <button onclick="bukaKeranjang()" class="max-w-md mx-auto w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-4 px-6 rounded-2xl shadow-xl shadow-amber-500/10 flex justify-between items-center pointer-events-auto active:scale-[0.98] transition-transform">
+            <span class="flex items-center gap-3">
+                <i class="fa-solid fa-basket-shopping text-lg"></i>
+                <span id="cart-count" class="bg-slate-950 text-amber-500 text-xs px-2 py-0.5 rounded-full font-black">0</span>
+                <span>Menu Terpilih</span>
+            </span>
+            <span id="cart-total" class="text-lg font-black">Rp 0</span>
+        </button>
+    </div>
+
+    <!-- MODAL 1: KERANJANG BELANJA -->
+    <div id="modal-keranjang" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-end justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3 flex-shrink-0">
+                <h3 class="text-lg font-bold text-amber-500 flex items-center gap-2"><i class="fa-solid fa-cart-shopping"></i> Detail Pesanan</h3>
+                <button onclick="tutupKeranjang()" class="text-slate-400 hover:text-slate-200 text-xl p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <!-- List item di dalam keranjang -->
+            <div id="cart-items-list" class="space-y-4 overflow-y-auto pr-1 flex-grow"></div>
+            <!-- Total dan Tombol Checkout -->
+            <div class="border-t border-slate-800 pt-4 space-y-4 flex-shrink-0">
+                <div class="flex justify-between items-center font-bold">
+                    <span class="text-slate-400">Total Pembayaran:</span>
+                    <span id="modal-cart-total" class="text-2xl text-amber-500">Rp 0</span>
+                </div>
+                <button onclick="prosesKePembayaran()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black py-4 rounded-xl active:scale-[0.98] transition-all flex justify-center items-center gap-2">
+                    Lanjut ke Pembayaran <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: HALAMAN QRIS & VALIDASI ANTI-CURANG -->
+    <div id="modal-qris" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-3xl p-6 shadow-2xl text-center space-y-5">
+            <div>
+                <h3 class="text-xl font-black text-amber-500">Satu Langkah Lagi!</h3>
+                <p class="text-xs text-slate-400 mt-1">Silakan scan QRIS di bawah untuk menyelesaikan pembayaran</p>
+            </div>
+            <!-- QRIS Image Container -->
+            <div class="bg-white p-4 rounded-2xl inline-block mx-auto shadow-inner border border-slate-200">
+                <!-- Gunakan QRIS Dummy, nanti admin bisa ganti lewat instruksi selanjutnya -->
+                <img id="qris-image" src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=KEDAI-KOPI-TARGET-DEMO" alt="QRIS Pembayaran" class="w-56 h-56 mx-auto">
+            </div>
+            <div class="bg-slate-950/50 border border-slate-800 p-3 rounded-xl text-left text-xs text-slate-400 space-y-1">
+                <p class="font-bold text-slate-300 flex items-center gap-1"><i class="fa-solid fa-shield-halved text-amber-500"></i> Sistem Validasi Kasir:</p>
+                <p>1. Setelah transfer, klik tombol hijau di bawah.</p>
+                <p>2. WhatsApp kasir akan otomatis terbuka untuk mengirim rincian nota.</p>
+                <p>3. <span class="text-amber-400 font-semibold">Wajib lampirkan screenshot bukti transfer</span> di chat tersebut agar pesanan langsung dimasak.</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="tutupQris()" class="w-1/3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 rounded-xl transition-all text-sm">Batal</button>
+                <button onclick="kirimKeWhatsApp()" class="w-2/3 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black py-3 rounded-xl transition-all shadow-lg shadow-emerald-500/10 flex justify-center items-center gap-2 text-sm">
+                    <i class="fa-brands fa-whatsapp text-lg"></i> Kirim ke Kasir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HUBUNGKAN KE FILE LOGIKA SCRIPT JAVASCRIPT -->
+    <script src="script.js"></script>
+</body>
+</html>
